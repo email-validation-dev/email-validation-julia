@@ -2,7 +2,7 @@
 # (a new reason, provider or job status) never breaks decoding: compare with these constants.
 
 """The SDK's version, sent in the `User-Agent` header."""
-const SDK_VERSION = "1.0.1"
+const SDK_VERSION = "1.0.2"
 
 """The API's base URL (data validated and stored in the United States)."""
 const DEFAULT_BASE_URL = "https://api.email-validation.org"

@@ -12,7 +12,7 @@ Documentation: https://email-validation.org/docs/sdks/julia/
 In the Julia REPL, press `]` for the package mode, then:
 
 ```text
-pkg> add https://github.com/email-validation-dev/email-validation-julia#v1.0.1
+pkg> add https://github.com/email-validation-dev/email-validation-julia#v1.0.2
 ```
 
 ## Quick start
@@ -96,8 +96,18 @@ println(status(client).status)  # "operational", "degraded" or "outage"
 ## Bulk jobs
 
 ```julia
-# from a list (sent as JSON)
-job = bulk_create(client; emails = ["accepted@sandbox.email-validation.org", "no_mailbox@sandbox.email-validation.org"])
+job = bulk_create(client; emails = ["accepted@sandbox.email-validation.org", "catch_all@sandbox.email-validation.org"])
+job = bulk_wait(client, job.id; on_progress = j -> println(j.status, " ", j.processed))
+
+if job.status == "completed"
+    # all rows, to a file, resumed after an interruption: mail only the rows whose ev_action is "send"
+    bytes = bulk_download(client, job.id, "results.csv")
+    println(bytes, " bytes in results.csv")
+else
+    # failed, cancelled or expired; or still ready: it could not start, e.g. insufficient_credits
+    # (buy credits, then bulk_start(client, job.id))
+    error("job $(job.id): $(job.status) ($(something(job.error_code, "-")))")
+end
 ```
 
 Each example creates one job: copy one of them, not several (every create is a new job, and a job that starts uses

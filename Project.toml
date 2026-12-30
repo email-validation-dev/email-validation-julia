@@ -1,6 +1,6 @@
 name = "EmailValidationSDK"
 uuid = "e7b5f139-1c02-4c54-840d-06f2ea913842"
-version = "1.0.1"
+version = "1.0.2"
 authors = ["email-validation.org <support@email-validation.org>"]
 
 [deps]
