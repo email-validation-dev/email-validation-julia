@@ -511,18 +511,19 @@ function parse_retry_after(value, now::Dates.DateTime)
     return max(0, cld(ms, 1000))
 end
 
-# Whether a text holds 12 characters of the key in a row, or a shorter key as a whole: a proxy in front of the API can
-# repeat the request, and with it the key.
-function quotes_key(client::Client, text::AbstractString)
+# Whether a text holds 12 characters of the key in a row, a shorter key as a whole, or an address (an @, or the %40 a
+# URL has for it): a proxy in front of the API can repeat the request, and an error's text ends in logs.
+function quotes_request(client::Client, text::AbstractString)
+    (occursin('@', text) || occursin("%40", text)) && return true
     key = collect(client.config.api_key)
     run = min(12, length(key))
     return any(i -> occursin(String(key[i:(i + run - 1)]), text), 1:(length(key) - run + 1))
 end
 
-# The headers that do not quote the key: they go into errors.
-without_key(client::Client, headers) = filter(h -> !quotes_key(client, h.second), headers)
+# The headers that quote neither the key nor an address: they go into errors.
+without_key(client::Client, headers) = filter(h -> !any(t -> quotes_request(client, t), h), headers)
 
-# The error of a non-2xx answer. A message or request id that quotes the key is left out.
+# The error of a non-2xx answer. A message or request id that quotes the key or an address is left out.
 function error_from(client::Client, status::Int, headers, body::Vector{UInt8})
     request_id = header_value(headers, "x-request-id")
     retry_after = parse_retry_after(header_value(headers, "retry-after"), client.clock())
@@ -535,9 +536,9 @@ function error_from(client::Client, status::Int, headers, body::Vector{UInt8})
     if err isa Dict && get(err, "code", nothing) in ERROR_CODES
         code = err["code"]::String
         msg = get(err, "message", nothing)
-        message = msg isa String && !quotes_key(client, msg) ? msg : code
+        message = msg isa String && !quotes_request(client, msg) ? msg : code
         rid = get(err, "request_id", nothing)
-        rid isa String && !quotes_key(client, rid) && (request_id = rid)
+        rid isa String && !quotes_request(client, rid) && (request_id = rid)
     else
         code = "unexpected_response"
         message = "Unexpected HTTP $(status) from the API."

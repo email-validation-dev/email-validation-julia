@@ -12,7 +12,7 @@ Documentation: https://email-validation.org/docs/sdks/julia/
 In the Julia REPL, press `]` for the package mode, then:
 
 ```text
-pkg> add https://github.com/email-validation-dev/email-validation-julia#v1.0.2
+pkg> add https://github.com/email-validation-dev/email-validation-julia#v1.0.3
 ```
 
 ## Quick start
